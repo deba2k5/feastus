@@ -3,7 +3,7 @@ html,body{background:#fff8f1}
   --grad:linear-gradient(120deg,#ffb347 0%,#fc8019 38%,#ff5200 68%,#ff3d6b 100%);--ease:cubic-bezier(.22,1,.36,1);--ease2:cubic-bezier(.4,0,.2,1);--spring:cubic-bezier(.34,1.56,.64,1);
   --shadow:0 1px 2px rgba(80,30,0,.06),0 10px 30px -12px rgba(160,60,0,.22);color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "Outfit","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 ::selection{background:#ffd3ad}
 
 /* Header */
@@ -109,3 +109,69 @@ fieldset{border:0;padding:0;margin:18px 0}legend{font-weight:700;font-size:13.5p
 @media (max-width:640px){.hero{height:440px}.hero .sun{left:60%;width:110px;height:110px}main{margin-top:-50px}section{padding:20px;border-radius:18px}.pass .code{font-size:62px}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.js-motion .reveal{opacity:1;transform:none;filter:none}}
 @media print{header,.hero,.noprint,#msg{display:none!important}main{margin-top:0}body{background:#fff}section{break-inside:avoid;box-shadow:none}.stats strong,tr.total td:last-child{color:var(--o2);background:none}}
+
+/* ---------- v2: forms, badges, stepper, motion graphics ---------- */
+h1,h2,.hero .headline,.stats strong,.pass .code{font-family:"Outfit","Segoe UI",system-ui,sans-serif}
+.hero .headline{letter-spacing:-.025em}
+/* Section number badges */
+section h2 .num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--grad);color:#fff;font-size:16px;font-weight:800;box-shadow:0 6px 16px -6px rgba(255,82,0,.6);flex:none}
+.js-motion section.reveal h2 .num{transform:scale(.4) rotate(-20deg);opacity:0}
+.js-motion section.reveal.in h2 .num{transform:none;opacity:1;transition:transform .7s var(--spring) .25s,opacity .3s .25s}
+/* Title card: gradient hairline border */
+.titlecard{border:1.5px solid transparent;background:linear-gradient(rgba(255,255,255,.94),rgba(255,255,255,.94)) padding-box,var(--grad) border-box}
+
+/* Inputs */
+input,select{background:#fff8f2;border:0;box-shadow:inset 0 0 0 1.5px #f2ddcb;border-radius:14px;padding:13px 14px;font-weight:500}
+input:hover,select:hover{box-shadow:inset 0 0 0 1.5px #ffbf8f}
+input:focus,select:focus{background:#fff;box-shadow:inset 0 0 0 2px var(--o1),0 0 0 5px rgba(252,128,25,.16);transform:translateY(-1px)}
+input,select{transition:box-shadow .2s var(--ease2),background .2s,transform .25s var(--ease)}
+input::placeholder{color:#c4a996}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+select{appearance:none;-webkit-appearance:none;padding-right:42px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23fc8019' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center}
+input[type=date]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.7;filter:invert(48%) sepia(90%) saturate(2000%) hue-rotate(350deg)}
+label{transition:color .2s}label:focus-within{color:var(--o2)}
+input:disabled,select:disabled{background:#f6eee7;box-shadow:none;color:#a08b7b}
+#eventForm .grid{background:linear-gradient(180deg,#fffaf6,#fff);border-radius:16px;padding:4px 0}
+#code{font-size:22px;font-weight:800;letter-spacing:.4em;text-align:center}
+
+/* Primary action arrow */
+form button:not(.alt):after,#price:after,#pay:after{content:"→";display:inline-block;margin-left:8px;transition:transform .3s var(--ease)}
+form button:not(.alt):hover:not(:disabled):after,#price:hover:not(:disabled):after,#pay:hover:not(:disabled):after{transform:translateX(4px)}
+button{letter-spacing:.01em}
+#pay{font-size:17px;padding:14px 24px}
+
+/* Participant meal choice cards */
+.choice{gap:12px}.choice label{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:20px 12px 16px;font-size:16px;font-weight:700;color:var(--ink);background:#fff8f2;border:0;box-shadow:inset 0 0 0 1.5px #f2ddcb;border-radius:18px}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.choice .dot{width:30px;height:30px;border-width:3px;border-radius:7px;margin:0 0 4px;transition:transform .4s var(--spring)}
+.choice label:hover{box-shadow:inset 0 0 0 1.5px #ffbf8f;transform:translateY(-2px)}
+.choice label:has(:checked){background:#fff;box-shadow:inset 0 0 0 2px var(--o1),0 14px 28px -14px rgba(255,82,0,.55)}
+.choice label:has(:checked) .dot{transform:scale(1.15) rotate(-6deg)}
+.choice label:has(:checked):after{content:"✓";position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;background:var(--grad);color:#fff;font-size:13px;display:grid;place-items:center;animation:pop .45s var(--spring)}
+.choice label:has(:focus-visible){outline:3px solid var(--amber);outline-offset:2px}
+@keyframes pop{from{transform:scale(0)}}
+#form button{padding:15px;font-size:17px;margin-top:4px}
+
+/* Scroll progress line */
+.progress{position:fixed;top:0;left:0;right:0;height:3px;background:var(--grad);transform-origin:0 50%;transform:scaleX(0);z-index:80;pointer-events:none}
+
+/* Organiser step rail */
+.steps{position:sticky;top:66px;z-index:20;display:flex;gap:6px;margin:18px 0 0;padding:6px;border-radius:999px;background:rgba(255,248,241,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line),0 10px 26px -18px rgba(160,60,0,.45);overflow-x:auto;scrollbar-width:none}
+.steps a{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;border-radius:999px;color:var(--mute);font-weight:700;font-size:14.5px;text-decoration:none;position:relative;transition:color .3s}
+.steps a i{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:12px;background:#ffe9d6;color:var(--o2);transition:background .3s,color .3s}
+.steps a.on{color:#fff}.steps a.on i{background:rgba(255,255,255,.25);color:#fff}
+.steps .pill{position:absolute;top:6px;bottom:6px;left:0;width:0;border-radius:999px;background:var(--grad);box-shadow:0 8px 18px -8px rgba(255,82,0,.6);transition:transform .5s var(--ease),width .5s var(--ease);z-index:-1}
+.steps{isolation:isolate}
+section{scroll-margin-top:130px}
+
+/* Hero motion graphics: birds and drifting steam */
+.hero .birds{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.hero .birds svg{position:absolute;width:26px;height:12px;fill:none;stroke:rgba(110,30,0,.55);stroke-width:2;stroke-linecap:round;animation:fly linear infinite}
+.hero .birds svg path{animation:flap .9s ease-in-out infinite alternate;transform-origin:50% 60%}
+@keyframes fly{from{transform:translateX(-10vw)}to{transform:translateX(115vw)}}
+@keyframes flap{to{transform:scaleY(.35)}}
+
+@media (max-width:640px){.steps{top:60px}.steps a{padding:8px 10px}.steps a span{display:none}}
+main a:not(.steps a){color:var(--o2);font-weight:700;text-decoration:none;background:linear-gradient(var(--o1),var(--o1)) 0 100%/0 2px no-repeat;transition:background-size .35s var(--ease)}
+main a:not(.steps a):hover{background-size:100% 2px}
+#join{display:inline-block;padding:3px 10px;border-radius:8px;background-color:#fff1e5}

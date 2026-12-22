@@ -104,3 +104,47 @@ new MutationObserver(() => document.querySelectorAll('.stats').forEach((box, b) 
   before.set(key, s.textContent);
   if (!reduce && old !== undefined && old !== s.textContent) s.animate([{ transform: 'scale(.7)', opacity: .2 }, { transform: 'scale(1.08)', opacity: 1 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.34,1.56,.64,1)' });
 }))).observe(document.querySelector('main'), { childList: true, subtree: true });
+
+// Section number badges: "1. Event" -> [1] Event
+const numbered = [...document.querySelectorAll('main section > h2')].filter(h => /^\d+\.\s/.test(h.textContent));
+numbered.forEach(h => { const [, n, rest] = h.textContent.match(/^(\d+)\.\s+(.*)$/); h.innerHTML = `<span class="num" aria-hidden="true">${n}</span><span>${rest}</span>`; h.setAttribute('aria-label', `Step ${n}: ${rest}`); });
+
+// Scroll progress line
+const bar = document.createElement('div'); bar.className = 'progress'; bar.setAttribute('aria-hidden', 'true'); document.body.append(bar);
+
+// Step rail for pages with numbered sections (organiser)
+let steps, pill, links = [];
+if (numbered.length >= 3) {
+  steps = document.createElement('nav'); steps.className = 'steps'; steps.setAttribute('aria-label', 'Steps');
+  steps.innerHTML = '<span class="pill" aria-hidden="true"></span>' + numbered.map((h, i) => {
+    const sec = h.parentElement; sec.id ||= 'step' + (i + 1);
+    const label = h.textContent.replace(/^\d+/, '').replace(/\s*\(.*\)/, '').trim();
+    return `<a href="#${sec.id}"><i>${i + 1}</i><span>${label}</span></a>`;
+  }).join('');
+  (document.querySelector('main .titlecard') || numbered[0].parentElement).after(steps);
+  pill = steps.querySelector('.pill'); links = [...steps.querySelectorAll('a')];
+  links.forEach(a => a.addEventListener('click', e => { e.preventDefault(); document.querySelector(a.hash).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }));
+}
+let active = -1;
+function spy() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  bar.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+  if (!steps) return;
+  let a = 0; numbered.forEach((h, i) => { if (h.parentElement.getBoundingClientRect().top < innerHeight * .42) a = i; });
+  if (scrollY >= max - 4) a = numbered.length - 1;
+  if (a === active) return; active = a;
+  links.forEach((l, i) => l.classList.toggle('on', i === a));
+  const l = links[a]; pill.style.width = l.offsetWidth + 'px'; pill.style.transform = `translateX(${l.offsetLeft}px)`;
+  if (steps.scrollWidth > steps.clientWidth) steps.scrollTo({ left: l.offsetLeft - 40, behavior: 'smooth' });
+}
+addEventListener('scroll', spy, { passive: true }); addEventListener('resize', () => { active = -1; spy(); }); spy();
+document.fonts?.ready.then(() => { active = -1; spy(); });
+
+// Birds drifting across the hero sky
+if (hero && !reduce) {
+  const flock = document.createElement('div'); flock.className = 'birds'; flock.setAttribute('aria-hidden', 'true');
+  [[14, 34, -4, .9], [20, 40, -20, .7], [10, 46, -31, .6], [26, 30, -12, 1]].forEach(([top, dur, delay, sc]) => {
+    flock.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 26 12" style="top:${top}%;animation-duration:${dur}s;animation-delay:${delay}s;scale:${sc}"><path d="M1 3 Q7 1 13 8 Q19 1 25 3" style="animation-delay:${delay / 7}s"/></svg>`);
+  });
+  hero.querySelector('.sun').after(flock);
+}
