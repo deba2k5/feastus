@@ -1,0 +1,9 @@
+{
+  "name": "mealproof",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js", "test": "node test/smoke.js" },
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.3", "express": "^4.21.0" }
+}

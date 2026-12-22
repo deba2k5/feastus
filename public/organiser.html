@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/style.css"><title>Organiser | MealProof</title></head><body>
+<header><b>MealProof</b><nav><a href="/organiser" aria-current="page">Organiser</a><a href="/join" target="_blank">Participant</a><a href="/sponsor" target="_blank">Sponsor report</a></nav></header>
+<main><h1 id="title">Organiser</h1><p class="mute">Plan the meals, check prices, then serve. Payment here is simulated and no order is placed.</p>
+
+<section><h2>1. Event</h2><form id="eventForm"><div class="grid">
+<label>Event name<input name="name" required maxlength="80"></label><label>Date<input name="date" type="date"></label><label>Venue<input name="venue" required maxlength="80"></label>
+<label>Sponsor<input name="sponsor" required maxlength="80"></label><label>Food budget (₹)<input name="budget" type="number" min="0" required></label><label>Expected headcount<input name="expected" type="number" min="1" max="5000" required></label>
+<label>No-show rate (%)<input name="noShowPct" type="number" min="0" max="90" step="0.1" required></label><label>Spare meals (%)<input name="bufferPct" type="number" min="0" max="50" step="0.5" required></label>
+<label>Plan from<select name="basis"><option value="rsvp">RSVPs</option><option value="expected">Expected headcount</option></select></label></div>
+<div class="row"><button>Save event</button></div></form></section>
+
+<section><h2>2. Headcount</h2><p>Share this link with participants on the same Wi-Fi: <a id="join" target="_blank"></a></p><div class="stats" id="counts"></div><p id="planText"></p>
+<div class="row"><button class="alt" id="demoGuests">Add 40 simulated guests</button><button class="alt" id="refresh">Refresh</button></div></section>
+
+<section id="food"><h2>3. Food</h2><div class="note" id="source"></div>
+<div class="row"><button id="connect">Connect Swiggy</button><button class="alt" id="disconnect" hidden>Disconnect</button><button class="alt" id="clear">Clear basket</button></div>
+<div id="picker"><form id="search" class="row"><label>Deliver to<select id="address"></select></label><label>Restaurant or cuisine<input id="q" value="biryani" required maxlength="60"></label><button>Search</button></form>
+<div class="list" id="restaurants"></div><div id="menuBox" hidden><h2 id="menuTitle" style="margin-top:20px"></h2><p class="mute">Choose one veg dish. A non-veg dish is optional.</p><div class="list" id="menu"></div><div class="row"><button id="price">Check price</button><span class="mute" id="cartWarn"></span></div></div></div>
+<div id="quote" hidden></div></section>
+
+<section><h2>4. Payment (simulated)</h2><div id="payBox"></div></section>
+
+<section><h2>5. Serve food</h2><form id="serve" class="row"><label>Meal pass code<input id="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off"></label><button>Mark served</button></form>
+<div class="stats" id="serveStats"></div><div class="row"><button class="alt" id="walkIn">Serve a walk-in</button><button class="alt" id="demoServe">Serve simulated guests</button><button id="close">Close food service</button></div></section>
+<p style="margin-top:24px"><button class="alt" id="reset">Reset everything</button></p>
+</main><div id="msg" role="status"></div>
+<script type="module" src="/assets/organiser.js"></script></body></html>
