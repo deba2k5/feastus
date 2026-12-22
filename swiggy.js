@@ -1,7 +1,5 @@
 // Live Swiggy Food MCP adapter.
 // Safety: only tools in ALLOWED can be called. place_food_order is deliberately absent.
-import fs from 'node:fs';
-import path from 'node:path';
 import crypto from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -15,16 +13,17 @@ export const CART_LIMIT = 1000; // Swiggy's cap per order, in rupees
 
 export class Swiggy {
   live = true;
-  #client = null; #pending = null; #authUrl = null; #state = null; #store = {};
+  #client = null; #authUrl = null; #failedAt = 0;
 
-  constructor({ url, redirectUrl, dataDir }) {
+  // storage: { load(): Promise<object|null>, save(obj): Promise, clear(): Promise } - kept in Postgres so any server can use it.
+  constructor({ url, redirectUrl, storage }) {
     this.url = new URL(url);
     this.redirectUrl = redirectUrl;
-    this.file = path.join(dataDir, 'swiggy-auth.json');
-    try { this.#store = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch { /* first run */ }
+    this.storage = storage;
   }
 
-  #save() { fs.writeFileSync(this.file, JSON.stringify(this.#store), { mode: 0o600 }); }
+  async #get(k) { return (await this.storage.load())?.[k]; }
+  async #put(k, v) { const cur = (await this.storage.load()) || {}; if (v === undefined) delete cur[k]; else cur[k] = v; await this.storage.save(cur); }
 
   // OAuth 2.1 + PKCE. The SDK handles discovery, client registration and token refresh.
   #provider() {
@@ -33,62 +32,72 @@ export class Swiggy {
       get redirectUrl() { return self.redirectUrl; },
       get clientMetadata() {
         return {
-          client_name: 'MealProof prototype', redirect_uris: [self.redirectUrl],
+          client_name: 'FeastUs', redirect_uris: [self.redirectUrl],
           grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'],
           token_endpoint_auth_method: 'none', scope: 'mcp:tools',
         };
       },
-      state() { return (self.#state = crypto.randomBytes(16).toString('hex')); },
-      clientInformation: () => self.#store.client,
-      saveClientInformation(v) { self.#store.client = v; self.#save(); },
-      tokens: () => self.#store.tokens,
-      saveTokens(v) { self.#store.tokens = v; self.#save(); },
-      saveCodeVerifier(v) { self.#store.verifier = v; self.#save(); },
-      codeVerifier: () => self.#store.verifier,
+      state: async () => { const st = crypto.randomBytes(16).toString('hex'); await self.#put('state', st); return st; },
+      clientInformation: () => self.#get('client'),
+      saveClientInformation: v => self.#put('client', v),
+      tokens: () => self.#get('tokens'),
+      saveTokens: v => self.#put('tokens', v),
+      saveCodeVerifier: v => self.#put('verifier', v),
+      codeVerifier: () => self.#get('verifier'),
       redirectToAuthorization(u) { self.#authUrl = u.toString(); },
-      invalidateCredentials(scope) {
-        if (scope === 'all' || scope === 'client') delete self.#store.client;
-        if (scope === 'all' || scope === 'tokens') delete self.#store.tokens;
-        if (scope === 'all' || scope === 'verifier') delete self.#store.verifier;
-        self.#save();
+      async invalidateCredentials(scope) {
+        const cur = (await self.storage.load()) || {};
+        if (scope === 'all' || scope === 'client') delete cur.client;
+        if (scope === 'all' || scope === 'tokens') delete cur.tokens;
+        if (scope === 'all' || scope === 'verifier') delete cur.verifier;
+        await self.storage.save(cur);
       },
     };
   }
 
   get connected() { return !!this.#client; }
+  async linked() { return !!(await this.#get('tokens')); }
+
+  // Connects with the saved sign-in if there is one. Failures are remembered for 30 s so pages stay fast.
+  async ensure() {
+    if (this.#client) return true;
+    if (Date.now() - this.#failedAt < 30_000 || !(await this.linked())) return false;
+    try { if ((await this.connect()).connected) return true; } catch (e) { console.error('Swiggy reconnect failed:', e.message); }
+    this.#failedAt = Date.now();
+    return false;
+  }
 
   // Returns { connected: true } or { authUrl } for the organiser to open.
   async connect() {
     if (this.#client) return { connected: true };
     this.#authUrl = null;
     const transport = new StreamableHTTPClientTransport(this.url, { authProvider: this.#provider() });
-    const client = new Client({ name: 'mealproof', version: '0.1.0' });
+    const client = new Client({ name: 'feastus', version: '0.2.0' });
     try {
       await client.connect(transport);
-      this.#client = client;
+      this.#client = client; this.#failedAt = 0;
       return { connected: true };
     } catch (e) {
-      if (e instanceof UnauthorizedError && this.#authUrl) {
-        this.#pending = transport;
-        return { authUrl: this.#authUrl };
-      }
+      if (e instanceof UnauthorizedError && this.#authUrl) return { authUrl: this.#authUrl };
       throw e;
     }
   }
 
+  // Works on any server: the state and PKCE verifier come from storage, not memory.
   async finishAuth(code, state) {
-    if (!this.#pending || !this.#state || state !== this.#state) throw new Error('Sign-in expired. Start again from the organiser screen.');
-    const t = this.#pending;
-    this.#pending = null; this.#state = null;
-    await t.finishAuth(code);
+    const saved = await this.#get('state');
+    if (!saved || !state || state !== saved || !(await this.#get('verifier'))) throw new Error('Sign-in expired. Start again from the organiser screen.');
+    await this.#put('state', undefined);
+    const transport = new StreamableHTTPClientTransport(this.url, { authProvider: this.#provider() });
+    await transport.finishAuth(code);
     const r = await this.connect();
     if (!r.connected) throw new Error('Swiggy did not accept the sign-in. Try again.');
   }
 
   async disconnect() {
     await this.#client?.close().catch(() => {});
-    this.#client = null; this.#store = {};
-    fs.rmSync(this.file, { force: true });
+    this.#client = null;
+    await this.storage.clear();
   }
 
   async #call(name, args = {}) {

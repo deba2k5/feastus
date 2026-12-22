@@ -18,7 +18,7 @@ async function pay(provider = 'simulated') {
   assert.match(first, /event: payment/); assert.ok(first.includes(id));
   return id;
 }
-const api = async (p, method = 'GET', body, want = 200, h = { 'x-app': 'mealproof' }) => { const r = await fetch(B + '/api' + p, { method, headers: { ...h, ...(body && { 'content-type': 'application/json' }) }, body: body && JSON.stringify(body) }); const d = await r.json(); assert.equal(r.status, want, `${method} ${p}: ${JSON.stringify(d)}`); return d; };
+const api = async (p, method = 'GET', body, want = 200, h = { 'x-app': 'feastus' }) => { const r = await fetch(B + '/api' + p, { method, headers: { ...h, ...(body && { 'content-type': 'application/json' }) }, body: body && JSON.stringify(body) }); const d = await r.json(); assert.equal(r.status, want, `${method} ${p}: ${JSON.stringify(d)}`); return d; };
 async function flow(addressId, coupon) {
   const me = await api('/rsvp', 'POST', { name: 'Test <b>', diet: 'veg' });
   await api('/rsvp', 'POST', { name: '', diet: 'veg' }, 400);

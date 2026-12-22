@@ -1,4 +1,5 @@
--- MealProof schema. Safe to run on every start: everything is "if not exists".
+// FeastUs database schema. Safe to run on every start: everything is "if not exists".
+export default `
 
 CREATE TABLE IF NOT EXISTS events (
   id           text PRIMARY KEY,
@@ -67,3 +68,20 @@ CREATE TABLE IF NOT EXISTS payment_events (
   at          timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS payment_events_payment ON payment_events(payment_id, id);
+
+-- Serverless-friendly payment progress (added for hosting on Vercel).
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS stage text;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS note text;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS confirmations integer NOT NULL DEFAULT 0;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS sim_started_at timestamptz;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS sim_outcome text;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS scan_block bigint;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS checked_at timestamptz;
+
+-- Small key-value store (Swiggy sign-in, and anything else that must survive serverless restarts).
+CREATE TABLE IF NOT EXISTS kv (
+  key         text PRIMARY KEY,
+  value       jsonb NOT NULL,
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+`;

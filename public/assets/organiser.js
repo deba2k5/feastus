@@ -69,7 +69,31 @@ doReset(); const realReset = $('#reset').onclick;
 $('#reset').onclick = ev => { if (armed) return realReset(ev); armed = 1; ev.target.textContent = 'Click again to delete all RSVPs and results'; setTimeout(() => { armed = 0; $('#reset').textContent = 'Reset everything'; }, 4000); };
 $('#refresh').onclick = ev => run(ev.target, async () => draw(await api('/org/state')));
 $('#serve').onsubmit = ev => { ev.preventDefault(); run(null, async () => { const s = await api('/org/serve', 'POST', { code: $('#code').value }); draw(s); $('#code').value = ''; $('#code').focus(); say(`${s.served.name}: ${s.served.diet === 'veg' || !S.food?.nonveg ? 'veg' : 'non-veg'} meal.`); }); };
-run(null, async () => { draw(await api('/org/state'), true); await loadAddresses(); });
+// ---------- start ----------
+function showLogin() {
+  if (document.querySelector('.login')) return;
+  const box = document.createElement('div'); box.className = 'login';
+  box.innerHTML = `<form class="login-card"><img src="/assets/feastus-logo.png" alt="FeastUs" height="64"><h2>Organiser login</h2>
+    <label>Password<input type="password" name="password" autocomplete="current-password" required></label><button>Log in</button>
+    <p class="mute">Guests don't need this. They use the join link you share.</p></form>`;
+  document.body.append(box); box.querySelector('input').focus();
+  box.querySelector('form').onsubmit = ev => { ev.preventDefault(); run(ev.submitter, async () => { await api('/login', 'POST', { password: new FormData(ev.target).get('password') }); location.reload(); }); };
+}
+window.addEventListener('feastus:login', showLogin);
+$('#logout').onclick = ev => { ev.preventDefault(); run(null, async () => { await api('/logout', 'POST'); location.reload(); }); };
+(async () => {
+  try {
+    const s = await api('/org/state');
+    draw(s, true);
+    $('#logout').hidden = !s.login;
+    $('#joinHint').textContent = s.hosted ? 'Share this link with your guests:' : 'Share this link with guests on the same Wi-Fi:';
+    await loadAddresses().catch(e => say(e.message, true));
+  } catch (e) {
+    if (e.status === 401) return showLogin();
+    say(e.message, true);
+    if (e.status === 503 || e.status === 403) document.querySelector('main, .wrap, body').insertAdjacentHTML('afterbegin', `<div class="note" style="margin:16px">${esc(e.message)}</div>`);
+  }
+})();
 
 // ---------- payment ----------
 const STEPS = {
@@ -139,7 +163,7 @@ function watch(id) {
       S.pending = p; $('#payBox').innerHTML = checkout(p); bindPay(S); return;
     }
     es.close(); es = null;
-    draw(await api('/org/state'));
+    draw(await api('/org/state').catch(() => S));
     if (p.status === 'paid') say('Payment confirmed. The meal count is locked.');
     else say(p.note || `Payment ${p.status}.`, true);
   });

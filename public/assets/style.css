@@ -200,3 +200,9 @@ button.link:hover:not(:disabled){transform:none;box-shadow:none;background:none}
 header b.brand{padding:5px 12px;border-radius:14px;background:#fff8f1;box-shadow:0 6px 18px -8px rgba(80,30,0,.45)}
 header b.brand:before{display:none}
 header b.brand img{display:block;height:32px;width:auto}
+
+/* Organiser login */
+.login{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:rgba(34,20,10,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.login-card{width:min(380px,100%);background:#fff8f1;border-radius:22px;padding:28px 26px;box-shadow:0 30px 80px -20px rgba(80,30,0,.55);display:grid;gap:14px;text-align:center}
+.login-card img{margin:0 auto;height:64px;width:auto}.login-card h2{margin:0}.login-card label{text-align:left}
+.login-card input{width:100%}.login-card .mute{margin:0;font-size:14px}

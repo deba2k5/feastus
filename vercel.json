@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "rewrites": [
+    { "source": "/organiser", "destination": "/assets/organiser.html" },
+    { "source": "/join", "destination": "/assets/participant.html" },
+    { "source": "/sponsor", "destination": "/assets/sponsor.html" }
+  ]
+}

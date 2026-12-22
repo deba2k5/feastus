@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap"><meta name="theme-color" content="#fc8019"><link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/style.css"><title>Organiser | FeastUs</title></head><body>
-<header><b class="brand"><img src="/assets/feastus-logo.png" alt="FeastUs" width="96" height="51"></b><nav><a href="/organiser" aria-current="page">Organiser</a><a href="/join" target="_blank">Participant</a><a href="/sponsor" target="_blank">Sponsor report</a></nav></header><div class="hero"><div class="copy"><span class="eyebrow">Organiser console</span><h2 class="headline"><span class="typed" data-phrases="Feed every guest.|Waste nothing.|Prove every rupee.">Feed every guest.</span></h2><p class="sub">Plan meals from RSVPs, price them with Swiggy, serve with a four-digit pass and send the sponsor a report.</p></div></div>
+<header><b class="brand"><img src="/assets/feastus-logo.png" alt="FeastUs" width="96" height="51"></b><nav><a href="/organiser" aria-current="page">Organiser</a><a href="/join" target="_blank">Participant</a><a href="/sponsor" target="_blank">Sponsor report</a><a href="#" id="logout" hidden>Log out</a></nav></header><div class="hero"><div class="copy"><span class="eyebrow">Organiser console</span><h2 class="headline"><span class="typed" data-phrases="Feed every guest.|Waste nothing.|Prove every rupee.">Feed every guest.</span></h2><p class="sub">Plan meals from RSVPs, price them with Swiggy, serve with a four-digit pass and send the sponsor a report.</p></div></div>
 <main><div class="titlecard"><h1 id="title">Organiser</h1><p class="mute" style="margin:0">Plan the meals, check prices, then serve. Payment here is simulated and no order is placed.</p></div>
 
 <section><h2>1. Event</h2><form id="eventForm"><div class="grid">
@@ -9,7 +9,7 @@
 <label>Plan from<select name="basis"><option value="rsvp">RSVPs</option><option value="expected">Expected headcount</option></select></label></div>
 <div class="row"><button>Save event</button></div></form></section>
 
-<section><h2>2. Headcount</h2><p>Share this link with participants on the same Wi-Fi: <a id="join" target="_blank"></a></p><div class="stats" id="counts"></div><p id="planText"></p>
+<section><h2>2. Headcount</h2><p><span id="joinHint">Share this link with your guests:</span> <a id="join" target="_blank"></a></p><div class="stats" id="counts"></div><p id="planText"></p>
 <div class="row"><button class="alt" id="demoGuests">Add 40 simulated guests</button><button class="alt" id="refresh">Refresh</button></div></section>
 
 <section id="food"><h2>3. Food</h2><div class="note" id="source"></div>

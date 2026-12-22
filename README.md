@@ -20,12 +20,27 @@ Needs Node.js 22.9 or newer.
 
 ## Database
 
-State lives in Postgres: `events`, `rsvps`, `payments` and `payment_events` (see `db/schema.sql`, applied on every start).
+State lives in Postgres: `events`, `rsvps`, `payments`, `payment_events` and `kv` (see `db/schema.js`, applied on every start). Every change runs in one transaction that locks the event row, so many servers can share the database safely.
 
 - With `DATABASE_URL` set (for example Neon: `neon env pull --project-id <id> --file .env -e DATABASE_URL`), the app uses that database over TLS.
 - Without it, the app uses an embedded Postgres (PGlite) in `.data/pg`, so it runs with no setup.
 - On first start against an empty database, an old `.data/state.json` is imported automatically.
 - Every change is saved before the request is answered.
+
+## Hosting on Vercel
+
+The app runs on Vercel as one Express function (project `feastus-app`, region `sin1` next to the Neon database). Pages and `/assets` are served from the CDN (`vercel.json`).
+
+Set these in the Vercel project (Settings → Environment Variables), then redeploy:
+
+| Variable | What it is |
+|---|---|
+| `DATABASE_URL` | Neon connection string (same as in `.env`) |
+| `ORGANISER_PASSWORD` | Password for the organiser screen |
+| `PUBLIC_URL` | `https://feastus-app.vercel.app` (already set) |
+| `ARC_TREASURY_ADDRESS`, `RAZORPAY_*` | Optional, to turn on those payment methods |
+
+Hosted, the organiser screen needs the password (a signed, HttpOnly cookie keeps you logged in for 12 hours). Guests use `/join`, sponsors `/sponsor`. Payment progress is worked out from the database on every check, so live updates work across serverless instances. Live Swiggy sign-in needs Swiggy to accept the hosted callback address (`/callback`); until then the app uses demo restaurants.
 
 ## Payments
 
