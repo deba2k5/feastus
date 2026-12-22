@@ -144,7 +144,14 @@ app.get('/api/report', wrap(() => report()));
 
 // Organiser
 const org = express.Router(); org.use(localOnly); app.use('/api/org', org);
-const lan = () => Object.values(os.networkInterfaces()).flat().find(i => i.family === 'IPv4' && !i.internal)?.address;
+// The address guests' phones can reach: prefer Wi-Fi/Ethernet over VirtualBox, Hyper-V, Docker or WSL adapters. PUBLIC_HOST overrides it.
+const lan = () => {
+  if (process.env.PUBLIC_HOST) return process.env.PUBLIC_HOST;
+  const virtual = /virtual|vbox|vmware|vethernet|hyper-v|docker|wsl|tailscale|zerotier/i;
+  const score = ({ name, address }) => (virtual.test(name) || /^192\.168\.56\./.test(address) || /^172\.(1[6-9]|2\d|3[01])\./.test(address) ? 0 : 2) + (/wi-?fi|wlan|wireless/i.test(name) ? 1 : 0);
+  return Object.entries(os.networkInterfaces()).flatMap(([name, list]) => (list || []).filter(i => i.family === 'IPv4' && !i.internal).map(i => ({ name, address: i.address })))
+    .sort((a, b) => score(b) - score(a))[0]?.address;
+};
 const state = () => ({
   event: db.event, plan: plan(), estimate: estimate(), food: db.food, payment: db.payment, closed: db.closed, walkIns: db.walkIns,
   counts: { yes: going().length, no: db.rsvps.length - going().length, veg: going().filter(r => r.diet === 'veg').length, served: db.rsvps.filter(r => r.served).length, demo: db.rsvps.filter(r => r.demo).length },
