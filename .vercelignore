@@ -1,0 +1,12 @@
+# Never upload local data, secrets or build output
+.data
+.env
+.env.*
+**/.env
+**/.env.*
+node_modules
+**/node_modules
+.vercel
+**/.vercel
+landing/.next
+*.log

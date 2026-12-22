@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+/* MealProof landing — Swiggy-style palette across the whole site */
+@theme {
+  --color-ink: #16171f;          /* page background: deep Swiggy charcoal */
+  --color-ink-2: #1f2130;
+  --color-slate: #282c3f;        /* Swiggy's dark text colour, used on light sections */
+  --color-orange: #fc8019;       /* Swiggy orange: headings, solid buttons */
+  --color-flame: #ff5200;
+  --color-amber: #ffb347;
+  --color-cream: #fff4ea;        /* body text on dark */
+  --color-paper: #fff7f0;        /* light section background */
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-mono: var(--font-mono-face), ui-monospace, monospace;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@property --w {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 400;
+}
+
+html { background: var(--color-ink); color-scheme: dark; }
+body { background: var(--color-ink); color: var(--color-cream); font-family: var(--font-serif); font-variation-settings: "SOFT" 100, "opsz" 14; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+::selection { background: var(--color-orange); color: var(--color-ink); }
+
+/* Very faint, static film grain over everything */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 100; pointer-events: none; opacity: 0.045; will-change: transform; transform: translateZ(0);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Display headings: thin-capable soft serif, lowercase, tight */
+.display { font-family: var(--font-serif); text-transform: lowercase; letter-spacing: -0.045em; line-height: 0.88; color: var(--color-orange); font-weight: 400; }
+
+/* ThinToSolidText letters: weight lives in --w so GSAP can tween it */
+.tts-line { display: block; }
+.tts-word { display: inline-block; white-space: nowrap; }
+.tts-char { display: inline-block; text-align: center; font-variation-settings: "wght" var(--w), "SOFT" 100, "opsz" 144; will-change: opacity; }
+.js .tts[data-hidden] .tts-char { opacity: 0; --w: 100; }
+.js .tts-fade[data-hidden] { opacity: 0; }
+
+.mono { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11.5px; }
+
+/* Pills */
+.pill { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 22px; border-radius: 999px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; font-size: 11.5px; transition: background-color .3s, color .3s, transform .3s var(--ease-out-soft); }
+.pill-solid { background: var(--color-orange); color: var(--color-ink); }
+.pill-solid:hover { background: var(--color-amber); }
+.pill-glass { background: rgb(255 244 234 / 0.08); border: 1px solid rgb(255 244 234 / 0.28); color: var(--color-cream); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); }
+.pill-glass:hover { background: rgb(255 244 234 / 0.16); }
+.pill:active { transform: scale(0.97); }
+:focus-visible { outline: 2px solid var(--color-amber); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .js .tts[data-hidden] .tts-char { opacity: 1; --w: 400; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+
+/* Story section without motion: beats become ordinary stacked blocks */
+.story-static { height: auto !important; }
+.story-static .beat { position: relative !important; visibility: visible !important; min-height: 70vh; }
+
+/* Section 3: progress dots and the reduced-motion layout */
+.f-dot { display: block; width: 8px; height: 8px; border-radius: 999px; background: rgb(255 244 234 / 0.25); transition: width .45s var(--ease-out-soft), background-color .45s; }
+.f-dot.on { width: 26px; background: var(--color-orange); }
+.feat-static .f-head:not(:first-child), .feat-static .f-copy:not(:first-child) { display: none; }
+.feat-static .f-copy:first-child { visibility: visible; }
+
+/* Footer: twinkling stars */
+@keyframes twinkle { from { opacity: .15; } to { opacity: 1; } }
+.twinkle { animation: twinkle 2.6s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .twinkle { animation: none; } }
+
+/* Nav over the light panel */
+header { transition: color .3s; }
+header.nav-light, header.nav-light a { color: var(--color-slate) !important; }
+header.nav-light .pill-glass { border-color: rgb(40 44 63 / 0.25); background: rgb(40 44 63 / 0.06); }
+header.nav-light i { background: var(--color-slate) !important; }
