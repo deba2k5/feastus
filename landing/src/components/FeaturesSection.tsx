@@ -16,7 +16,7 @@ const STEPS = [
   {
     img: "/art/feat-golden.jpg", tag: "17:30 · golden hour",
     title: "order exactly\nwhat the room\nwill eat.",
-    body: "MealProof adjusts for expected no-shows, adds a small buffer, and builds the order from real dishes. You pay once and the order is locked.",
+    body: "FeastUs adjusts for expected no-shows, adds a small buffer, and builds the order from real dishes. You pay once and the order is locked.",
   },
   {
     img: "/art/feat-night.jpg", tag: "21:00 · night",
@@ -67,7 +67,7 @@ export default function FeaturesSection() {
   }, { scope: section });
 
   return (
-    <section ref={section} id="features" aria-label="How MealProof works, from morning to night" className="relative">
+    <section ref={section} id="features" aria-label="How FeastUs works, from morning to night" className="relative">
       <div ref={stage} className="feat-stage relative grid h-svh grid-cols-[1fr_minmax(300px,34vw)_1fr] items-center gap-[4vw] overflow-hidden px-[5vw] max-lg:grid-cols-1 max-lg:grid-rows-[auto_1fr_auto] max-lg:gap-5 max-lg:py-24">
         {/* decorative half-circles, slowly turning */}
         <img src="/art/halfcircles.jpg" alt="" aria-hidden="true" loading="lazy" className="f-half pointer-events-none absolute -bottom-[18vw] -left-[12vw] w-[42vw] rounded-full opacity-[0.12] max-lg:hidden" />

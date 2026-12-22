@@ -3,7 +3,7 @@ import Logo from "./Logo";
 export default function Nav() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-8 pt-7 text-cream max-md:px-6 max-md:pt-6">
-      <a href="#top" aria-label="MealProof home" className="text-cream"><Logo /></a>
+      <a href="#top" aria-label="FeastUs home" className="text-cream"><Logo /></a>
       <nav className="flex items-center gap-7" aria-label="Main">
         <a href="#how" className="mono text-cream/80 transition-colors hover:text-orange max-md:hidden">How it works</a>
         <a href="#sponsors" className="mono text-cream/80 transition-colors hover:text-orange max-md:hidden">For sponsors</a>

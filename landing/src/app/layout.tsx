@@ -8,8 +8,8 @@ const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], axe
 const mono = JetBrains_Mono({ variable: "--font-mono-face", subsets: ["latin"], weight: ["400", "500"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "MealProof — feed every guest, waste nothing",
-  description: "MealProof plans event food from RSVPs, prices it live, serves it with a four-digit pass and shows sponsors exactly where the money went.",
+  title: "FeastUs — feed every guest, waste nothing",
+  description: "FeastUs plans event food from RSVPs, prices it live, serves it with a four-digit pass and shows sponsors exactly where the money went.",
 };
 export const viewport: Viewport = { themeColor: "#16171f" };
 

@@ -77,7 +77,7 @@ export default function Hero() {
 
         {/* Intro paragraph, bottom right */}
         <p data-fade className="absolute right-[3%] bottom-[5%] max-w-[300px] text-[15.5px] leading-[1.5] text-cream/85 max-md:right-[6%] max-md:bottom-[15%] max-md:max-w-[62vw] max-md:text-[14px]">
-          MealProof plans event food from real RSVPs, prices it live, serves it with a four-digit pass — and shows your sponsor where every rupee went.
+          FeastUs plans event food from real RSVPs, prices it live, serves it with a four-digit pass — and shows your sponsor where every rupee went.
         </p>
 
         {/* Scroll cue, bottom left */}

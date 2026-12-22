@@ -69,7 +69,7 @@ export default function StorySection() {
   }, { scope: section });
 
   return (
-    <section ref={section} id="how" aria-label="Why MealProof" className="relative">
+    <section ref={section} id="how" aria-label="Why FeastUs" className="relative">
       <div ref={stage} className="story-stage relative h-svh overflow-hidden">
         <RadiantCircle />
         {BEATS.map((t, i) => (
@@ -80,7 +80,7 @@ export default function StorySection() {
         <div className="beat invisible absolute inset-0 flex items-center justify-center gap-[6vw] px-6 max-md:flex-col max-md:gap-8">
           <ThinToSolidText ref={meet} mode="manual" as="span" text="meet" className="display text-[10vw] max-md:text-[20vw]" />
           <GrowPill ref={pill} href="#features" className="max-md:order-last">See how it works <span aria-hidden="true">→</span></GrowPill>
-          <ThinToSolidText ref={brand} mode="manual" as="span" text="mealproof" className="display text-[10vw] max-md:text-[20vw]" />
+          <ThinToSolidText ref={brand} mode="manual" as="span" text="feastus" className="display text-[10vw] max-md:text-[20vw]" />
         </div>
       </div>
     </section>

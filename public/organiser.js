@@ -1,5 +1,5 @@
 import { $, esc, rs, pct, api, say, run } from '/assets/common.js';
-let S, restaurant, dishes = [], veg = null, nonveg = null;
+let S, restaurant, dishes = [], veg = null, nonveg = null, es = null, payWith = 'simulated';
 const stat = (n, l) => `<div><strong>${n}</strong><span>${l}</span></div>`;
 const dot = v => `<span class="dot${v ? '' : ' non'}" title="${v ? 'Veg' : 'Non-veg'}"></span>`;
 
@@ -26,10 +26,8 @@ function draw(s, fillForm) {
     ${q.carts > 1 ? `<div class="note">Swiggy limits each order made this way to ${rs(s.cartLimit)}. A real order of this size would need a bulk deal with the restaurant or about ${q.carts} separate orders.</div>` : ''}`;
     if (!paid) $('#coupons').onclick = ev => run(ev.target, showCoupons);
   }
-  $('#payBox').innerHTML = paid ? `<p><b>Payment simulated: ${rs(paid.amount)}</b> for ${paid.meals} meals from ${esc(paid.restaurant)}. Reference ${esc(paid.id)}.</p><p class="mute">No money moved and no order was placed.</p>`
-    : q ? `<p>${rs(q.total)} of a ${rs(e.budget)} budget${q.total > e.budget ? `. <b>Over budget by ${rs(q.total - e.budget)}.</b>` : '.'}</p><button id="pay">Simulate payment of ${rs(q.total)}</button><p class="mute" style="margin-top:10px">This locks the meal count. No money moves and no order is placed.</p>`
-    : '<p class="mute">Choose dishes and check the price first.</p>';
-  if ($('#pay')) $('#pay').onclick = ev => run(ev.target, async () => { draw(await api('/org/pay', 'POST')); say('Payment simulated. No order was placed.'); });
+  $('#payBox').innerHTML = payBox(s);
+  bindPay(s);
   const served = s.counts.served + s.walkIns, off = !paid || s.closed;
   $('#serveStats').innerHTML = paid ? stat(served, 'meals served') + stat(Math.max(0, paid.meals - served), 'meals left') + stat(s.walkIns, 'walk-ins') : '';
   ['#code', '#serve button', '#walkIn', '#demoServe', '#close'].forEach(x => ($(x).disabled = off));
@@ -72,3 +70,100 @@ $('#reset').onclick = ev => { if (armed) return realReset(ev); armed = 1; ev.tar
 $('#refresh').onclick = ev => run(ev.target, async () => draw(await api('/org/state')));
 $('#serve').onsubmit = ev => { ev.preventDefault(); run(null, async () => { const s = await api('/org/serve', 'POST', { code: $('#code').value }); draw(s); $('#code').value = ''; $('#code').focus(); say(`${s.served.name}: ${s.served.diet === 'veg' || !S.food?.nonveg ? 'veg' : 'non-veg'} meal.`); }); };
 run(null, async () => { draw(await api('/org/state'), true); await loadAddresses(); });
+
+// ---------- payment ----------
+const STEPS = {
+  simulated: [['awaiting', 'Approve'], ['authorising', 'Authorising'], ['broadcast', 'Broadcast'], ['confirming', 'Confirming'], ['paid', 'Paid']],
+  arc: [['awaiting', 'Send USDC'], ['submitted', 'Sent'], ['confirming', 'Confirming on Arc'], ['paid', 'Paid']],
+  razorpay: [['awaiting', 'Checkout'], ['paid', 'Paid']],
+};
+const short = h => h ? `${h.slice(0, 10)}…${h.slice(-6)}` : '';
+const time = d => new Date(d).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+function payBox(s) {
+  const q = s.estimate, e = s.event, paid = s.payment, pend = s.pending;
+  if (paid) return `<div class="paid"><p><b>Paid ${rs(paid.amount)}</b>${paid.currency === 'USDC' ? ` (${esc(Number(paid.amountUnits) / 1e6)} test USDC)` : ''} for ${paid.meals} meals from ${esc(paid.restaurant)}.</p>
+    <p class="mute">Reference ${esc(paid.id)} · ${esc(paid.provider === 'arc' ? 'Arc testnet' : paid.provider === 'razorpay' ? 'Razorpay' : 'Simulated gateway')}${paid.explorerUrl ? ` · <a href="${esc(paid.explorerUrl)}" target="_blank" rel="noreferrer">View on the Arc explorer</a>` : paid.txHash ? ` · tx ${esc(short(paid.txHash))}` : ''}</p>
+    <p class="mute">${paid.provider === 'razorpay' ? 'No Swiggy order was placed.' : 'No real money moved and no Swiggy order was placed.'}</p></div>`;
+  if (!q) return '<p class="mute">Choose dishes and check the price first.</p>';
+  if (pend) return checkout(pend);
+  const provs = s.providers || [];
+  if (!provs.some(p => p.name === payWith && p.enabled)) payWith = 'simulated';
+  return `<p>${rs(q.total)} of a ${rs(e.budget)} budget${q.total > e.budget ? `. <b>Over budget by ${rs(q.total - e.budget)}.</b>` : '.'}</p>
+    <div class="methods" role="radiogroup" aria-label="Payment method">${provs.map(p => `<label class="method${p.enabled ? '' : ' off'}"><input type="radio" name="method" value="${esc(p.name)}" ${p.name === payWith ? 'checked' : ''} ${p.enabled ? '' : 'disabled'}><span><b>${esc(p.label)}</b><small>${esc(p.enabled ? p.blurb : p.reason)}</small></span></label>`).join('')}</div>
+    <button id="pay">Pay ${rs(q.total)}</button><p class="mute" style="margin-top:10px">Paying locks the meal count. No Swiggy order is placed.</p>`;
+}
+function checkout(p) {
+  const steps = STEPS[p.provider] || [], at = steps.findIndex(([k]) => k === p.stage);
+  const rail = `<ol class="paysteps">${steps.map(([k, l], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}">${esc(l)}${k === 'confirming' && p.stage === 'confirming' && p.provider === 'simulated' ? ` ${p.confirmations}/${p.required}` : ''}</li>`).join('')}</ol>`;
+  let body = '';
+  if (p.provider === 'simulated') body = p.stage === 'awaiting'
+    ? `<div class="row"><button id="approve">Approve ${rs(p.amountInr)}</button><button class="alt" id="decline">Decline</button></div>`
+    : `<p class="live"><span class="pulse"></span>${esc(p.note || 'Working…')}${p.txHash ? ` · tx <code>${esc(short(p.txHash))}</code>` : ''}</p>`;
+  if (p.provider === 'arc') body = `<div class="kv">
+      <span>Amount</span><b><code>${esc(p.amount)}</code> USDC <button class="link" data-copy="${esc(p.amount)}">copy</button></b>
+      <span>To</span><b><code>${esc(p.payTo)}</code> <button class="link" data-copy="${esc(p.payTo)}">copy</button></b>
+      <span>Network</span><b>${esc(p.chainName)} (chain ${esc(p.chainId)})</b>
+      <span>Token</span><b><code>${esc(short(p.token.address))}</code> USDC</b></div>
+    <p class="mute">Send exactly this amount: the last digits identify your payment. Need test USDC? <a href="${esc(p.faucetUrl)}" target="_blank" rel="noreferrer">Circle faucet</a> (choose Arc testnet).</p>
+    <div class="row"><button id="wallet">Pay with browser wallet</button></div>
+    <form id="txForm" class="row"><label>Paid from another wallet? Paste the transaction hash<input id="txHash" placeholder="0x…" pattern="0x[0-9a-fA-F]{64}" required autocomplete="off"></label><button class="alt">Check it</button></form>
+    <p class="live"><span class="pulse"></span>${esc(p.note || 'Watching Arc testnet…')}${p.head ? ` · block ${esc(Number(p.head).toLocaleString('en-IN'))}` : ''}${p.txUrl ? ` · <a href="${esc(p.txUrl)}" target="_blank" rel="noreferrer">tx</a>` : ''}</p>`;
+  if (p.provider === 'razorpay') body = `<div class="row"><button id="rzp">Open Razorpay checkout</button></div><p class="live"><span class="pulse"></span>${esc(p.note || '')}</p>`;
+  return `<div class="checkout"><div class="chk-head"><b>${esc(p.label)}</b><span class="mute">${rs(p.amountInr)} · ref ${esc(p.id)} · expires ${esc(time(p.expiresAt))}</span></div>${rail}${body}
+    <p><button class="link" id="cancelPay">Cancel this payment</button></p></div>`;
+}
+function bindPay(s) {
+  const pend = s.pending;
+  if (!pend && es) { es.close(); es = null; }
+  if (pend) watch(pend.id);
+  const box = $('#payBox');
+  box.querySelectorAll('input[name=method]').forEach(r => (r.onchange = () => (payWith = r.value)));
+  box.querySelectorAll('[data-copy]').forEach(b => (b.onclick = () => navigator.clipboard?.writeText(b.dataset.copy).then(() => say('Copied.'))));
+  const on = (id, fn) => { const b = $(id); if (b) b.onclick = ev => run(ev.target, fn); };
+  on('#pay', async () => { draw(await api('/org/pay', 'POST', { provider: payWith })); say('Payment started. Updates appear here live.'); });
+  if (!pend) return;
+  on('#approve', () => api(`/org/payments/${pend.id}/simulate`, 'POST', { outcome: 'approve' }));
+  on('#decline', () => api(`/org/payments/${pend.id}/simulate`, 'POST', { outcome: 'decline' }));
+  on('#cancelPay', async () => { draw(await api(`/org/payments/${pend.id}/cancel`, 'POST')); say('Payment cancelled.'); });
+  on('#wallet', () => walletPay(pend));
+  on('#rzp', () => razorpayPay(pend));
+  const f = $('#txForm'); if (f) f.onsubmit = ev => { ev.preventDefault(); run(ev.submitter, () => api(`/org/payments/${pend.id}/tx`, 'POST', { hash: $('#txHash').value.trim() })); };
+}
+function watch(id) {
+  if (es && es.pid === id) return;
+  es?.close(); es = new EventSource(`/api/org/payments/${encodeURIComponent(id)}/events`); es.pid = id;
+  es.addEventListener('payment', async ev => {
+    const p = JSON.parse(ev.data);
+    if (p.status === 'pending') {
+      if (document.activeElement?.id === 'txHash') return; // don't wipe what the organiser is typing
+      S.pending = p; $('#payBox').innerHTML = checkout(p); bindPay(S); return;
+    }
+    es.close(); es = null;
+    draw(await api('/org/state'));
+    if (p.status === 'paid') say('Payment confirmed. The meal count is locked.');
+    else say(p.note || `Payment ${p.status}.`, true);
+  });
+}
+async function walletPay(p) {
+  const eth = window.ethereum;
+  if (!eth) throw new Error('No browser wallet found. Install MetaMask or Rabby, or send the USDC from any wallet and paste the transaction hash.');
+  const [from] = await eth.request({ method: 'eth_requestAccounts' });
+  try { await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: p.chainHex }] }); }
+  catch (e) {
+    if (e.code !== 4902 && e?.data?.originalError?.code !== 4902) throw e;
+    await eth.request({ method: 'wallet_addEthereumChain', params: [{ chainId: p.chainHex, chainName: p.chainName, nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 }, rpcUrls: [p.rpcUrl], blockExplorerUrls: p.explorerUrl ? [p.explorerUrl] : [] }] });
+  }
+  const word = h => h.padStart(64, '0');
+  const data = '0xa9059cbb' + word(p.payTo.slice(2).toLowerCase()) + word(BigInt(p.amountUnits).toString(16));
+  const hash = await eth.request({ method: 'eth_sendTransaction', params: [{ from, to: p.token.address, data, value: '0x0' }] });
+  say('Transaction sent. Waiting for Arc to confirm it…');
+  await api(`/org/payments/${p.id}/tx`, 'POST', { hash });
+}
+function loadScript(src) { return new Promise((ok, no) => { if ([...document.scripts].some(x => x.src === src)) return ok(); const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => no(new Error('Could not load Razorpay checkout.')); document.head.append(t); }); }
+async function razorpayPay(p) {
+  await loadScript('https://checkout.razorpay.com/v1/checkout.js');
+  new window.Razorpay({
+    key: p.keyId, order_id: p.providerOrderId, amount: Number(p.amountUnits), currency: 'INR', name: 'FeastUs', description: S.event.name, theme: { color: '#fc8019' },
+    handler: r => run(null, () => api(`/org/payments/${p.id}/razorpay`, 'POST', r)),
+  }).open();
+}

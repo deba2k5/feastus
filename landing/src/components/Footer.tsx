@@ -74,7 +74,7 @@ export default function Footer() {
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#0b0c14] via-[#141523] to-[#2a1a12] text-cream">
         <div className="relative z-10 grid grid-cols-[1.4fr_1fr_1fr] gap-10 px-[5vw] pb-[min(26vw,320px)] pt-20 max-lg:grid-cols-2 max-md:grid-cols-1">
           <div className="max-lg:col-span-2 max-md:col-span-1">
-            <Logo size={64} className="[&>span:last-child]:!text-[clamp(44px,7vw,96px)]" />
+            <Logo height={88} className="!rounded-[28px] !px-6 !py-4 max-md:[&_img]:!h-16" />
             <p className="mt-6 max-w-[36ch] text-cream/65">Feed every guest. Waste nothing. Prove it.</p>
             <p className="mt-8 flex items-center gap-3"><span className="size-2 animate-pulse rounded-full bg-orange" aria-hidden="true" /><Clock /></p>
           </div>
@@ -90,7 +90,7 @@ export default function Footer() {
           ))}
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[min(40vw,420px)]"><Sky /></div>
-        <p className="mono absolute bottom-4 left-[5vw] z-10 text-[10px] text-cream/45">© 2026 MealProof · open source</p>
+        <p className="mono absolute bottom-4 left-[5vw] z-10 text-[10px] text-cream/45">© 2026 FeastUs · open source</p>
       </div>
     </footer>
   );

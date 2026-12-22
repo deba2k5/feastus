@@ -3,7 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "node server.js", "test": "node test/smoke.js" },
-  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.3", "express": "^4.21.0" }
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node test/smoke.js"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "express": "^4.21.0",
+    "pg": "^8.23.1",
+    "viem": "^2.58.15"
+  }
 }

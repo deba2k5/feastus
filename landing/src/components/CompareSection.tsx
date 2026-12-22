@@ -13,7 +13,7 @@ type N = keyof typeof SERIES;
 const W = 520, H = 220;
 
 function model(n: number) {
-  // Guessing: wastes ~32% each time, noisy. MealProof: starts ~14%, learns towards ~5%.
+  // Guessing: wastes ~32% each time, noisy. FeastUs: starts ~14%, learns towards ~5%.
   const guess = Array.from({ length: n }, (_, i) => 30 + 6 * Math.sin(i * 1.9 + 1) + 3 * Math.cos(i * 3.1));
   const proof = Array.from({ length: n }, (_, i) => 5 + 9 * Math.exp(-i / (n / 3.2)));
   return { guess, proof };
@@ -89,7 +89,7 @@ export default function CompareSection() {
 
   const init = model(7), s0 = stats(7);
   return (
-    <section ref={section} id="compare" aria-label="MealProof versus guessing" className="relative px-3 py-3">
+    <section ref={section} id="compare" aria-label="FeastUs versus guessing" className="relative px-3 py-3">
       <div className="relative overflow-hidden rounded-2xl">
         <div className="c-video absolute -inset-y-[10%] inset-x-0">
           <video className="size-full object-cover" src="/art/clouds.mp4" poster="/art/clouds-poster.jpg" autoPlay muted loop playsInline preload="none" aria-hidden="true" />
@@ -100,7 +100,7 @@ export default function CompareSection() {
           <div>
             <ThinToSolidText mode="scroll" text={"guessing\nvs proof."} className="display !text-cream text-[min(7vw,14vh)] max-lg:text-[14vw]" lineClassNames={["", "pl-[0.5em] !text-orange"]} />
             <p className="mt-8 max-w-[38ch] text-[17px] leading-relaxed text-cream/80">
-              Most events order by gut feel and throw away about a third of the food. MealProof learns from every RSVP and every plate served, so each event wastes less than the one before.
+              Most events order by gut feel and throw away about a third of the food. FeastUs learns from every RSVP and every plate served, so each event wastes less than the one before.
             </p>
             <a href="#start" className="pill pill-solid mt-8">Plan your next event →</a>
           </div>
@@ -119,7 +119,7 @@ export default function CompareSection() {
               </div>
             </div>
 
-            <svg viewBox={`0 -10 ${W} ${H + 20}`} className="w-full overflow-visible" role="img" aria-label="Line chart: guessing stays near 30 percent waste; MealProof falls towards 5 percent">
+            <svg viewBox={`0 -10 ${W} ${H + 20}`} className="w-full overflow-visible" role="img" aria-label="Line chart: guessing stays near 30 percent waste; FeastUs falls towards 5 percent">
               {[0, 10, 20, 30, 40].map(v => (
                 <g key={v}>
                   <line x1="0" x2={W} y1={H - (v / 40) * H} y2={H - (v / 40) * H} stroke="rgb(255 244 234 / .1)" strokeDasharray="2 6" />
@@ -131,7 +131,7 @@ export default function CompareSection() {
             </svg>
             <div className="mono mt-3 flex gap-6 text-cream/70">
               <span className="flex items-center gap-2"><i className="block h-[3px] w-5 rounded bg-amber/70" />Guessing</span>
-              <span className="flex items-center gap-2"><i className="block h-[3px] w-5 rounded bg-orange" />MealProof</span>
+              <span className="flex items-center gap-2"><i className="block h-[3px] w-5 rounded bg-orange" />FeastUs</span>
             </div>
 
             <div className="mt-7 grid grid-cols-3 gap-4 border-t border-cream/15 pt-6">

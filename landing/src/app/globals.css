@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* MealProof landing — Swiggy-style palette across the whole site */
+/* FeastUs landing — Swiggy-style palette across the whole site */
 @theme {
   --color-ink: #16171f;          /* page background: deep Swiggy charcoal */
   --color-ink-2: #1f2130;

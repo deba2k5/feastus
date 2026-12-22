@@ -32,10 +32,10 @@ export default function CtaSection() {
               className="display !text-slate text-[min(6.4vw,12.5vh)] max-lg:text-[12vw]"
               lineClassNames={["", "pl-[0.9em]", "pl-[0.35em] !text-orange"]} />
             <p className="mt-8 max-w-[44ch] text-[18px] leading-relaxed text-slate/75">
-              Set up an event in two minutes, share one link and let MealProof build the order. Your sponsors get proof of every plate.
+              Set up an event in two minutes, share one link and let FeastUs build the order. Your sponsors get proof of every plate.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <a href={REPO} target="_blank" rel="noreferrer" className="pill bg-ink text-cream hover:bg-slate">Get MealProof on GitHub →</a>
+              <a href={REPO} target="_blank" rel="noreferrer" className="pill bg-ink text-cream hover:bg-slate">Get FeastUs on GitHub →</a>
               <a href="#how" className="mono text-slate/70 underline decoration-orange decoration-2 underline-offset-4 hover:text-slate">Watch how it works</a>
             </div>
           </div>

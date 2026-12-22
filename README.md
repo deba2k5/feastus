@@ -1,12 +1,13 @@
-# MealProof prototype
+# FeastUs
 
-Plans event food from RSVPs, prices it with Swiggy, and reports the result to the sponsor.
+Plans event food from RSVPs, prices it with Swiggy, takes payment through a real-time gateway, and reports the result to the sponsor. The marketing site lives in `landing/` (Next.js, deployed on Vercel).
 
 ## Run
 
-Needs Node.js 20 or newer.
+Needs Node.js 22.9 or newer.
 
     npm install
+    cp .env.example .env    # optional: database and payment settings
     npm start
 
 | Screen | Address |
@@ -15,7 +16,28 @@ Needs Node.js 20 or newer.
 | Participant | http://YOUR-IP:3000/join (the organiser screen shows the exact link) |
 | Sponsor report | http://YOUR-IP:3000/sponsor |
 
-`npm test` runs the whole flow against demo data and a local stand-in for Swiggy.
+`npm test` runs the whole flow (RSVPs, Swiggy stand-in, declined and approved payments, live payment stream, restart) on a throwaway embedded database. Set `TEST_DATABASE_URL` to run it on a Postgres branch instead.
+
+## Database
+
+State lives in Postgres: `events`, `rsvps`, `payments` and `payment_events` (see `db/schema.sql`, applied on every start).
+
+- With `DATABASE_URL` set (for example Neon: `neon env pull --project-id <id> --file .env -e DATABASE_URL`), the app uses that database over TLS.
+- Without it, the app uses an embedded Postgres (PGlite) in `.data/pg`, so it runs with no setup.
+- On first start against an empty database, an old `.data/state.json` is imported automatically.
+- Every change is saved before the request is answered.
+
+## Payments
+
+Pick a method in step 4 of the organiser screen. Status updates stream to the page live (Server-Sent Events) and every step is stored in `payment_events`.
+
+| Method | Turned on by | What happens |
+|---|---|---|
+| Simulated gateway | always | Approve or decline; it authorises, broadcasts and counts 3 confirmations in real time. No money moves. |
+| Arc testnet USDC | `ARC_TREASURY_ADDRESS` | Pay the exact amount of test USDC from a browser wallet (or any wallet and paste the hash). The server watches Arc testnet for the transfer; it never holds a private key. Test USDC: https://faucet.circle.com/ |
+| Razorpay | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Razorpay Checkout; the signature is checked on the server, and `POST /api/webhooks/razorpay` (with `RAZORPAY_WEBHOOK_SECRET`) confirms it too. Use test keys first. |
+
+Paying locks the meal count. While a payment is in progress the plan cannot be edited; cancel the payment to change it. No Swiggy order is ever placed.
 
 ## Swiggy
 

@@ -6,6 +6,9 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Swiggy, CART_LIMIT } from './swiggy.js';
 import { DemoSwiggy } from './demo.js';
+import { openDb } from './lib/db.js';
+import { createStore, paymentSummary } from './lib/store.js';
+import { createPayments } from './payments/index.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -18,9 +21,27 @@ const fresh = () => ({
   rsvps: [], walkIns: 0, food: null, payment: null, closed: false,
 });
 const STATE = path.join(DATA, 'state.json');
+const pgdb = await openDb({ dataDir: DATA });
+const store = createStore(pgdb);
 let db = fresh();
-try { db = { ...db, ...JSON.parse(fs.readFileSync(STATE, 'utf8')) }; } catch { /* first run */ }
-const save = () => { fs.writeFileSync(STATE + '.tmp', JSON.stringify(db)); fs.renameSync(STATE + '.tmp', STATE); };
+const save = () => store.save(db);
+const payments = createPayments({
+  db: pgdb, eventId: store.EVENT_ID,
+  onPaid: async row => { db.payment = paymentSummary(row); await save(); },
+});
+const loaded = await store.load(fresh);
+if (loaded) db = loaded;
+else {
+  // First run on this database: bring in the old state.json if there is one.
+  try { db = { ...db, ...JSON.parse(fs.readFileSync(STATE, 'utf8')) }; } catch { /* nothing to import */ }
+  const old = db.payment; db.payment = null;
+  await save();
+  if (old?.id) {
+    const row = await payments.importPaid(old, { meals: old.meals, veg: old.veg, nonveg: old.nonveg, amount: old.amount, discount: old.discount, restaurant: old.restaurant, source: old.source });
+    if (row) { db.payment = paymentSummary(row); await save(); }
+  }
+}
+await payments.start();
 
 const live = new Swiggy({ url: process.env.SWIGGY_MCP_URL || 'https://mcp.swiggy.com/food', redirectUrl: `http://localhost:${PORT}/callback`, dataDir: DATA });
 const demo = new DemoSwiggy();
@@ -68,8 +89,11 @@ function report() {
 // ---------- app ----------
 const app = express();
 app.disable('x-powered-by');
+// Changes are answered only once they are safely in Postgres.
+const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).then(async v => { if (req.method !== 'GET') await store.flush(); if (!res.headersSent) res.json(v ?? { ok: true }); }).catch(next);
+// Razorpay calls this from the internet; it needs the raw body for the signature check.
+app.post('/api/webhooks/razorpay', express.raw({ type: 'application/json', limit: '100kb' }), wrap(req => payments.razorpayWebhook(req.body, req.get('x-razorpay-signature') || '')));
 app.use(express.json({ limit: '50kb' }));
-const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).then(v => { if (!res.headersSent) res.json(v ?? { ok: true }); }).catch(next);
 class Bad extends Error { constructor(m, s = 400) { super(m); this.status = s; } }
 const text = (v, max, name) => { const s = String(v ?? '').trim(); if (!s || s.length > max) throw new Bad(`${name} is needed (up to ${max} characters).`); return s; };
 const num = (v, lo, hi, name) => { const n = Number(v); if (v === '' || v == null || !Number.isFinite(n) || n < lo || n > hi) throw new Bad(`${name} must be between ${lo} and ${hi}.`); return n; };
@@ -125,8 +149,12 @@ const state = () => ({
   event: db.event, plan: plan(), estimate: estimate(), food: db.food, payment: db.payment, closed: db.closed, walkIns: db.walkIns,
   counts: { yes: going().length, no: db.rsvps.length - going().length, veg: going().filter(r => r.diet === 'veg').length, served: db.rsvps.filter(r => r.served).length, demo: db.rsvps.filter(r => r.demo).length },
   joinUrl: `http://${lan() || 'localhost'}:${PORT}/join`, live: live.connected, cartLimit: CART_LIMIT,
+  pending: payments.current(), providers: payments.providers(), database: pgdb.kind,
 });
-const unpaid = () => { if (db.payment) throw new Bad('Payment is done, so the plan is locked.'); };
+const unpaid = () => {
+  if (db.payment) throw new Bad('Payment is done, so the plan is locked.');
+  if (payments.current()) throw new Bad('A payment is in progress. Finish or cancel it to change the plan.');
+};
 org.get('/state', wrap(state));
 org.put('/event', wrap(req => {
   unpaid(); const b = req.body;
@@ -142,7 +170,7 @@ org.post('/demo-guests', wrap(() => {
   for (let i = 0; i < 40; i++) addRsvp(`Simulated guest ${db.rsvps.length + 1}`, i % 5 < 2 ? 'veg' : 'nonveg', { demo: true });
   save(); return state();
 }));
-org.post('/reset', wrap(() => { db = fresh(); save(); return state(); }));
+org.post('/reset', wrap(async () => { payments.reset(); db = fresh(); await store.reset(db); return state(); }));
 
 org.post('/swiggy/connect', wrap(async () => { const r = await live.connect(); if (r.connected && !db.payment) { db.food = null; save(); } return r; }));
 org.post('/swiggy/disconnect', wrap(async () => { await live.disconnect(); if (!db.payment) db.food = null; save(); return state(); }));
@@ -170,15 +198,34 @@ org.post('/swiggy/coupon', wrap(async req => {
   unpaid(); f.cart = cart; save(); return state();
 }));
 
-// Simulated payment: no gateway, no card details, no Swiggy order.
-org.post('/pay', wrap(() => {
-  unpaid(); const f = needFood(), q = estimate();
+// Payment: the organiser picks a gateway; status updates stream back over SSE. No Swiggy order is placed.
+org.get('/payments/providers', wrap(() => payments.providers()));
+org.post('/pay', wrap(async req => {
+  if (db.payment) throw new Bad('Payment is done, so the plan is locked.');
+  const f = needFood(), q = estimate();
   if (q.meals < 1) throw new Bad('There are no meals to order.');
-  db.payment = { id: 'SIM-' + crypto.randomBytes(4).toString('hex').toUpperCase(), simulated: true, at: new Date().toISOString(), meals: q.meals, veg: q.veg, nonveg: q.nonveg, amount: q.total, discount: q.discount, restaurant: f.restaurant.name, source: f.source };
-  save(); return state();
+  const snapshot = { meals: q.meals, veg: q.veg, nonveg: q.nonveg, amount: q.total, discount: q.discount, restaurant: f.restaurant.name, source: f.source };
+  await payments.create(String(req.body?.provider || 'simulated'), { amountInr: q.total, snapshot });
+  return state();
 }));
+org.get('/payments/:id', wrap(req => payments.get(req.params.id)));
+org.get('/payments/:id/events', async (req, res, next) => {
+  try {
+    const first = await payments.get(req.params.id);
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive', 'x-accel-buffering': 'no' });
+    const send = v => res.write(`event: payment\ndata: ${JSON.stringify(v)}\n\n`);
+    send(first);
+    const off = payments.subscribe(v => { if (v.id === first.id) send(v); });
+    const beat = setInterval(() => res.write(': ping\n\n'), 15_000);
+    req.on('close', () => { off(); clearInterval(beat); });
+  } catch (e) { next(e); }
+});
+org.post('/payments/:id/simulate', wrap(req => payments.simulate(req.params.id, req.body?.outcome === 'decline' ? 'decline' : 'approve')));
+org.post('/payments/:id/tx', wrap(req => payments.submitTx(req.params.id, String(req.body?.hash || '').trim())));
+org.post('/payments/:id/razorpay', wrap(req => payments.razorpayConfirm(req.params.id, req.body || {})));
+org.post('/payments/:id/cancel', wrap(async req => { await payments.cancel(req.params.id); return state(); }));
 
-const canServe = () => { if (!db.payment) throw new Bad('Simulate the payment first.'); if (db.closed) throw new Bad('Food service is closed.'); if (report().left < 1) throw new Bad('No meals left.'); };
+const canServe = () => { if (!db.payment) throw new Bad('Pay for the order first.'); if (db.closed) throw new Bad('Food service is closed.'); if (report().left < 1) throw new Bad('No meals left.'); };
 org.post('/serve', wrap(req => {
   canServe();
   const r = db.rsvps.find(x => x.code === String(req.body.code || '').trim());
@@ -192,7 +239,7 @@ org.post('/demo-serve', wrap(() => {
   db.rsvps.filter(r => r.demo && r.status === 'yes' && !r.served).forEach((r, i) => { if (left > 0 && i % 13 !== 12) { r.served = true; left--; } });
   save(); return state();
 }));
-org.post('/close', wrap(() => { if (!db.payment) throw new Bad('Simulate the payment first.'); db.closed = true; save(); return state(); }));
+org.post('/close', wrap(() => { if (!db.payment) throw new Bad('Pay for the order first.'); db.closed = true; save(); return state(); }));
 
 app.get('/callback', localOnly, async (req, res) => {
   try {
@@ -204,5 +251,8 @@ app.get('/callback', localOnly, async (req, res) => {
 });
 app.use((e, _q, res, _n) => { const s = e.status || 502; if (s >= 500) console.error(e); res.status(s).json({ error: e.message || 'Something went wrong.' }); });
 
-app.listen(PORT, () => console.log(`Organiser:   http://localhost:${PORT}/organiser\nParticipant: http://${lan() || 'localhost'}:${PORT}/join\nSponsor:     http://${lan() || 'localhost'}:${PORT}/sponsor`));
+const on = payments.providers().filter(p => p.enabled).map(p => p.label).join(', ');
+app.listen(PORT, () => console.log(`Organiser:   http://localhost:${PORT}/organiser\nParticipant: http://${lan() || 'localhost'}:${PORT}/join\nSponsor:     http://${lan() || 'localhost'}:${PORT}/sponsor\nDatabase:    ${pgdb.label} (${pgdb.kind})\nPayments:    ${on}`));
+const stop = async () => { await store.flush().catch(() => {}); await pgdb.close().catch(() => {}); process.exit(0); };
+process.on('SIGINT', stop); process.on('SIGTERM', stop);
 if (fs.existsSync(live.file)) live.connect().catch(e => console.error('Swiggy reconnect failed:', e.message));

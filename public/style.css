@@ -175,3 +175,28 @@ section{scroll-margin-top:130px}
 main a:not(.steps a){color:var(--o2);font-weight:700;text-decoration:none;background:linear-gradient(var(--o1),var(--o1)) 0 100%/0 2px no-repeat;transition:background-size .35s var(--ease)}
 main a:not(.steps a):hover{background-size:100% 2px}
 #join{display:inline-block;padding:3px 10px;border-radius:8px;background-color:#fff1e5}
+
+/* Payment */
+.methods{display:grid;gap:10px;margin:14px 0}
+.method{display:flex;gap:12px;align-items:flex-start;padding:13px 16px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer;transition:box-shadow .2s,background .2s}
+.method:has(input:checked){background:linear-gradient(120deg,#fff4e8,#ffece0);box-shadow:inset 0 0 0 2px var(--o1)}
+.method.off{opacity:.55;cursor:default}.method input{margin-top:4px;accent-color:var(--o1)}
+.method b{display:block}.method small{display:block;color:var(--mute);font-size:13.5px}
+.checkout{border:1.5px solid #ffd5b0;border-radius:18px;padding:16px 18px;background:linear-gradient(160deg,#fff7ef,#fff 60%)}
+.chk-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.paysteps{display:flex;gap:6px;list-style:none;padding:0;margin:14px 0;flex-wrap:wrap;counter-reset:s}
+.paysteps li{flex:1 1 90px;font-size:13px;font-weight:700;color:var(--mute);padding-top:10px;border-top:4px solid var(--line);transition:border-color .4s,color .4s}
+.paysteps li.done{border-color:var(--o1);color:var(--ink)}.paysteps li.now{border-color:var(--amber);color:var(--o2);animation:stepPulse 1.2s ease-in-out infinite alternate}
+@keyframes stepPulse{to{border-color:var(--o2)}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0;font-size:15px}.kv span{color:var(--mute)}.kv code,.live code{font-size:13.5px;word-break:break-all}
+.live{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14.5px;color:#6b3a12}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--o1);box-shadow:0 0 0 0 rgba(252,128,25,.6);animation:pulse 1.4s infinite}
+@keyframes pulse{to{box-shadow:0 0 0 10px rgba(252,128,25,0)}}
+button.link{background:none;box-shadow:none;color:var(--o2);padding:0 4px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+button.link:hover:not(:disabled){transform:none;box-shadow:none;background:none}
+@media (prefers-reduced-motion:reduce){.paysteps li.now,.pulse{animation:none}}
+
+/* FeastUs logo chip in the header */
+header b.brand{padding:5px 12px;border-radius:14px;background:#fff8f1;box-shadow:0 6px 18px -8px rgba(80,30,0,.45)}
+header b.brand:before{display:none}
+header b.brand img{display:block;height:32px;width:auto}
