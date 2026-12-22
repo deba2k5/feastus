@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/style.css"><title>Organiser | MealProof</title></head><body>
-<header><b>MealProof</b><nav><a href="/organiser" aria-current="page">Organiser</a><a href="/join" target="_blank">Participant</a><a href="/sponsor" target="_blank">Sponsor report</a></nav></header>
-<main><h1 id="title">Organiser</h1><p class="mute">Plan the meals, check prices, then serve. Payment here is simulated and no order is placed.</p>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"><meta name="theme-color" content="#fc8019"><link rel="stylesheet" href="/assets/style.css"><title>Organiser | MealProof</title></head><body>
+<header><b>MealProof</b><nav><a href="/organiser" aria-current="page">Organiser</a><a href="/join" target="_blank">Participant</a><a href="/sponsor" target="_blank">Sponsor report</a></nav></header><div class="hero"><div class="copy"><span class="eyebrow">Organiser console</span><h2 class="headline"><span class="typed" data-phrases="Feed every guest.|Waste nothing.|Prove every rupee.">Feed every guest.</span></h2><p class="sub">Plan meals from RSVPs, price them with Swiggy, serve with a four-digit pass and send the sponsor a report.</p></div></div>
+<main><div class="titlecard"><h1 id="title">Organiser</h1><p class="mute" style="margin:0">Plan the meals, check prices, then serve. Payment here is simulated and no order is placed.</p></div>
 
 <section><h2>1. Event</h2><form id="eventForm"><div class="grid">
 <label>Event name<input name="name" required maxlength="80"></label><label>Date<input name="date" type="date"></label><label>Venue<input name="venue" required maxlength="80"></label>
@@ -24,4 +24,4 @@
 <div class="stats" id="serveStats"></div><div class="row"><button class="alt" id="walkIn">Serve a walk-in</button><button class="alt" id="demoServe">Serve simulated guests</button><button id="close">Close food service</button></div></section>
 <p style="margin-top:24px"><button class="alt" id="reset">Reset everything</button></p>
 </main><div id="msg" role="status"></div>
-<script type="module" src="/assets/organiser.js"></script></body></html>
+<script type="module" src="/assets/organiser.js"></script><script type="module" src="/assets/motion.js"></script></body></html>
