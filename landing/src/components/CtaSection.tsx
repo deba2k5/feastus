@@ -7,7 +7,7 @@ import ThinToSolidText from "./ThinToSolidText";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-export const REPO = "https://github.com/deba2k5/mealproof";
+export const REPO = "https://github.com/deba2k5/feastus";
 
 export default function CtaSection() {
   const section = useRef<HTMLElement>(null);
